@@ -34,6 +34,18 @@ BarWidget {
   readonly property string activeFormat: Model.clockFormatForHourCycle(configuredFormat, clockHourCycle)
   readonly property string displayText: formatted(displayDate)
   readonly property var verticalLines: displayText.split("\n")
+  readonly property bool showNextEventInBar: Boolean(setting("showNextEventInBar", false))
+  readonly property string nextEventBarPosition: Model.normalizedBarEventPosition(setting("nextEventBarPosition", "right"))
+  readonly property var nextBarEvent: panelLoader.item ? panelLoader.item.nextBarEvent : null
+  readonly property string todayKey: Model.keyForDate(displayDate)
+  readonly property string nextEventBarText: showNextEventInBar
+    ? Model.formatBarNextEvent(nextBarEvent, todayKey, clockHourCycle, 24)
+    : ""
+  readonly property string nextEventTooltip: showNextEventInBar
+    ? Model.formatBarNextEventTooltip(nextBarEvent, todayKey, clockHourCycle)
+    : ""
+  readonly property color nextEventColor: (nextBarEvent && nextBarEvent.color) ? nextBarEvent.color : Color.accent
+  readonly property bool showingNextEvent: !vertical && showNextEventInBar && nextEventBarText !== ""
 
   function refresh() {
     displayDate = new Date()
@@ -91,7 +103,7 @@ BarWidget {
   // dot takes the label width; vertically it is a stack of icon-sized lines,
   // so the dot takes one line, the same mark every icon widget gets, rather
   // than a rule running the height of the whole stack.
-  readonly property real openPanelIndicatorWidth: button.labelWidth
+  readonly property real openPanelIndicatorWidth: showingNextEvent ? horizontalRow.implicitWidth : button.labelWidth
   readonly property real openPanelIndicatorHeight: Math.max(Style.space(10), Math.round(Style.bar.iconSlot * 0.55))
 
   // Forwarded so this widget can stand in for the panel as the bar's popout
@@ -172,8 +184,10 @@ BarWidget {
     anchors.fill: parent
     bar: root.bar
     text: root.vertical ? "" : root.displayText
-    labelVisible: !root.vertical
+    tooltipText: root.nextEventTooltip
+    labelVisible: !root.vertical && !root.showingNextEvent
     hasVisualContent: root.vertical ? root.verticalLines.length > 0 : text !== ""
+    fixedWidth: root.showingNextEvent ? Math.max(12, horizontalRow.implicitWidth + button.scaledHorizontalMargin * 2) : -1
     fixedHeight: root.vertical ? root.verticalLines.length * Style.bar.iconSlot : -1
     horizontalMargin: 8.75
     verticalPadding: 8.75
@@ -182,6 +196,54 @@ BarWidget {
       if (b === Qt.RightButton) root.cycleFormat()
       else if (b === Qt.MiddleButton) { if (root.bar) root.bar.run("omarchy-menu-timezone") }
       else root.togglePanel()
+    }
+
+    FontMetrics {
+      id: barFontMetrics
+      font.family: button.fontFamily
+      font.pixelSize: button.fontSize
+    }
+
+    Row {
+      id: horizontalRow
+      visible: root.showingNextEvent
+      anchors.centerIn: parent
+      spacing: Style.space(6)
+      scale: button.pressScale
+      readonly property real textVerticalOffset: (barFontMetrics.descent - barFontMetrics.ascent + barFontMetrics.tightBoundingRect("0").height) / 2
+      readonly property bool eventOnLeft: root.nextEventBarPosition === "left"
+
+      Text {
+        textFormat: Text.PlainText
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: horizontalRow.textVerticalOffset
+        text: horizontalRow.eventOnLeft ? root.nextEventBarText : root.displayText
+        color: button.foreground
+        opacity: horizontalRow.eventOnLeft ? 0.85 : 1.0
+        font.family: button.fontFamily
+        font.pixelSize: button.fontSize
+        renderType: Text.NativeRendering
+      }
+
+      Rectangle {
+        anchors.verticalCenter: parent.verticalCenter
+        width: Style.space(5)
+        height: Style.space(5)
+        radius: width / 2
+        color: root.nextEventColor
+      }
+
+      Text {
+        textFormat: Text.PlainText
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: horizontalRow.textVerticalOffset
+        text: horizontalRow.eventOnLeft ? root.displayText : root.nextEventBarText
+        color: button.foreground
+        opacity: horizontalRow.eventOnLeft ? 1.0 : 0.85
+        font.family: button.fontFamily
+        font.pixelSize: button.fontSize
+        renderType: Text.NativeRendering
+      }
     }
 
     Column {

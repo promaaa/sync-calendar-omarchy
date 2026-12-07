@@ -55,6 +55,9 @@ Panel {
   readonly property var notifyMinutesBefore: root.setting("notifyMinutesBefore", "staged")
   readonly property int syncIntervalMinutes: root.setting("syncIntervalMinutes", 15)
   readonly property bool enableMeetingLinks: root.setting("enableMeetingLinks", true)
+  readonly property bool showNextEventInBar: root.setting("showNextEventInBar", false)
+  readonly property string nextEventBarPosition: Model.normalizedBarEventPosition(root.setting("nextEventBarPosition", "right"))
+  readonly property var nextBarEvent: Model.findNextEvent(root.eventsByDate, clock.date ? clock.date.getTime() : Date.now(), root.todayKey)
   readonly property int clockHourCycle: Model.normalizedHourCycle(root.setting(
     "clockHourCycle",
     Model.hourCycleForClockFormat(root.setting("format", "dddd HH:mm"), 24)
@@ -160,16 +163,11 @@ Panel {
     root.applyQuickAdd()
   }
 
-  // IPC: "14:30 Standup" for the next timed event today or tomorrow, or "".
+  // IPC: "14:30–15:00 Standup" for the next timed event today or tomorrow, or "".
   function nextEventSummary() {
-    var now = Date.now()
-    var list = Model.upcomingEvents(root.eventsByDate, root.todayKey, 2)
-    for (var i = 0; i < list.length; i++) {
-      var e = list[i]
-      if (!e.allDay && e.startIso && new Date(e.startIso).getTime() >= now)
-        return root.eventTimeRange(e, "–") + " " + e.title
-    }
-    return ""
+    var e = Model.findNextEvent(root.eventsByDate, Date.now(), root.todayKey)
+    if (!e) return ""
+    return root.eventTimeRange(e, "–") + " " + e.title
   }
 
   function openEditEvent(evt) {
@@ -3377,7 +3375,86 @@ Panel {
               }
             }
 
-            // 2. Auto-Sync Interval Card
+            // 2. Show Next Event Beside Clock Card
+            Rectangle {
+              width: parent.width
+              height: root.showNextEventInBar ? Style.space(88) : Style.space(60)
+              radius: Style.cornerRadius
+              color: Style.hoverFillFor(root.contentForeground, Color.accent)
+              border.width: Style.spacing.hairline
+              border.color: Style.normalBorderFor(root.contentForeground, Color.accent)
+
+              Column {
+                anchors.fill: parent
+                anchors.margins: Style.space(12)
+                spacing: Style.space(8)
+
+                Item {
+                  width: parent.width
+                  height: Style.space(34)
+
+                  Column {
+                    anchors.left: parent.left
+                    anchors.right: barNextEventToggleSwitch.left
+                    anchors.rightMargin: Style.space(8)
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Style.space(2)
+
+                    Text {
+                      textFormat: Text.PlainText
+                      text: "Next Event Beside Clock"
+                      color: root.contentForeground
+                      font.family: root.contentFontFamily
+                      font.pixelSize: Style.font.bodySmall
+                      font.bold: true
+                    }
+
+                    Text {
+                      textFormat: Text.PlainText
+                      text: "Show the next upcoming event next to the bar clock"
+                      color: Qt.darker(root.contentForeground, 1.8)
+                      font.family: root.contentFontFamily
+                      font.pixelSize: Style.font.caption
+                    }
+                  }
+
+                  ToggleSwitch {
+                    id: barNextEventToggleSwitch
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    checked: root.showNextEventInBar
+                    foreground: root.contentForeground
+                    accent: Color.accent
+                    onToggled: root.persistSettings({ showNextEventInBar: !root.showNextEventInBar })
+                  }
+                }
+
+                // Side selector (if next event beside clock is enabled)
+                Row {
+                  visible: root.showNextEventInBar
+                  spacing: Style.space(6)
+
+                  Repeater {
+                    model: [
+                      { label: "Left", value: "left" },
+                      { label: "Right", value: "right" }
+                    ]
+
+                    ChoicePill {
+                      id: nextEventPosPill
+                      required property var modelData
+                      text: nextEventPosPill.modelData.label
+                      selected: root.nextEventBarPosition === nextEventPosPill.modelData.value
+                      foreground: root.contentForeground
+                      fontFamily: root.contentFontFamily
+                      onClicked: root.persistSettings({ nextEventBarPosition: nextEventPosPill.modelData.value })
+                    }
+                  }
+                }
+              }
+            }
+
+            // 3. Auto-Sync Interval Card
             Rectangle {
               width: parent.width
               height: Style.space(88)

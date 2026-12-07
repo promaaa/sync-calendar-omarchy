@@ -56,6 +56,11 @@ function normalizedHourCycle(value) {
   return text === "12" || text === "12h" || text === "12-hour" ? 12 : 24
 }
 
+function normalizedBarEventPosition(value) {
+  var text = String(value === undefined || value === null ? "" : value).toLowerCase()
+  return text === "left" ? "left" : "right"
+}
+
 function clockFormatForHourCycle(format, hourCycle) {
   var current = String(format === undefined || format === null ? "" : format)
   var targetIndex = normalizedHourCycle(hourCycle) === 12 ? 1 : 0
@@ -664,6 +669,57 @@ function upcomingEvents(eventsByDate, fromKey, days, keep) {
   return out
 }
 
+// Next timed event today or tomorrow whose start has not passed yet, or null.
+function findNextEvent(eventsByDate, nowMs, todayKey) {
+  var list = upcomingEvents(eventsByDate, todayKey, 2)
+  var best = null
+  var bestMs = Infinity
+  for (var i = 0; i < list.length; i++) {
+    var e = list[i]
+    if (!e || e.allDay || !e.startIso) continue
+    var startMs = new Date(e.startIso).getTime()
+    if (isNaN(startMs) || startMs < nowMs) continue
+    if (startMs < bestMs) {
+      bestMs = startMs
+      best = e
+    }
+  }
+  return best
+}
+
+// Collapse newlines/control chars and clip to maxChars with an ellipsis.
+function truncateBarText(text, maxChars) {
+  var clean = String(text === undefined || text === null ? "" : text)
+    .replace(/[\r\n\t\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+  if (!maxChars || maxChars < 2 || clean.length <= maxChars) return clean
+  return clean.slice(0, maxChars - 1).replace(/\s+$/, "") + "…"
+}
+
+// Compact single-line label for the bar beside the clock, e.g. "14:30 Standup"
+// or "Tomorrow 09:00 Standup". Returns "" when there is no next event.
+function formatBarNextEvent(event, todayKey, hourCycle, maxTitleChars) {
+  if (!event) return ""
+  var time = formatEventTime(event.startTime, hourCycle)
+  var title = truncateBarText(event.title || "Untitled Event", maxTitleChars || 24)
+  var prefix = (event.dayKey && todayKey && event.dayKey !== todayKey) ? "Tomorrow " : ""
+  return (prefix + (time ? time + " " : "") + title).trim()
+}
+
+// Plain, single-line tooltip for hovering the clock/next-event bar pill.
+// Strips angle brackets as defense in depth when crossing into a shared tooltip.
+function formatBarNextEventTooltip(event, todayKey, hourCycle) {
+  if (!event) return ""
+  var start = formatEventTime(event.startTime, hourCycle)
+  var end = formatEventTime(event.endTime, hourCycle)
+  var range = start + (end ? " – " + end : "")
+  var prefix = (event.dayKey && todayKey && event.dayKey !== todayKey) ? "Tomorrow · " : ""
+  var title = truncateBarText(event.title || "Untitled Event", 100)
+  var raw = prefix + (range ? range + " · " : "") + title
+  return raw.replace(/[<>]/g, "")
+}
+
 // Quick add: "Lunch tomorrow 1pm", "Standup mon 9:30-9:45", "Dentiste
 // demain 14h", "Call friday at 3pm for 30m", "Review 2026-10-12".
 // Returns { title, date, start, end }: date "YYYY-MM-DD" or "", times
@@ -802,6 +858,7 @@ if (typeof module !== "undefined") {
     clockFormatRing: clockFormatRing,
     nextClockFormat: nextClockFormat,
     normalizedHourCycle: normalizedHourCycle,
+    normalizedBarEventPosition: normalizedBarEventPosition,
     clockFormatForHourCycle: clockFormatForHourCycle,
     hourCycleForClockFormat: hourCycleForClockFormat,
     formatEventTime: formatEventTime,
@@ -818,6 +875,10 @@ if (typeof module !== "undefined") {
     dueNotifications: dueNotifications,
     reminderSummary: reminderSummary,
     upcomingEvents: upcomingEvents,
+    findNextEvent: findNextEvent,
+    truncateBarText: truncateBarText,
+    formatBarNextEvent: formatBarNextEvent,
+    formatBarNextEventTooltip: formatBarNextEventTooltip,
     parseQuickAdd: parseQuickAdd,
     parseDateInput: parseDateInput,
     calculateEndTime: calculateEndTime,

@@ -229,3 +229,75 @@ test("Model.parseQuickAdd understands dates and times in English and French", ()
   assert.deepEqual(q("Lunch with Sam 2-3 people"), { title: "Lunch with Sam 2-3 people", date: "", start: "", end: "" });
   assert.deepEqual(q("Read chapter 9"), { title: "Read chapter 9", date: "", start: "", end: "" });
 });
+
+test("Model.findNextEvent picks the earliest upcoming timed event today or tomorrow", () => {
+  const today = "2026-10-06";
+  const now = new Date(2026, 9, 6, 10, 15).getTime();
+  const byDate = {
+    "2026-10-06": [
+      { id: "all", title: "Holiday", allDay: true, startIso: "2026-10-06T00:00:00", startTime: "All Day" },
+      { id: "past", title: "Standup", allDay: false, startIso: "2026-10-06T09:30:00", startTime: "09:30", endTime: "09:45" },
+      { id: "later", title: "Retro", allDay: false, startIso: "2026-10-06T16:00:00", startTime: "16:00", endTime: "17:00" },
+      { id: "next", title: "Design Review", allDay: false, startIso: "2026-10-06T14:30:00", startTime: "14:30", endTime: "15:00" },
+    ],
+    "2026-10-07": [
+      { id: "tmrw", title: "Planning", allDay: false, startIso: "2026-10-07T09:00:00", startTime: "09:00", endTime: "10:00" },
+    ],
+  };
+
+  const next = Model.findNextEvent(byDate, now, today);
+  assert.equal(next.id, "next");
+  assert.equal(next.dayKey, "2026-10-06");
+
+  // Once today's events have passed, advance to tomorrow's first timed event.
+  const lateEvening = new Date(2026, 9, 6, 18, 0).getTime();
+  const tmrw = Model.findNextEvent(byDate, lateEvening, today);
+  assert.equal(tmrw.id, "tmrw");
+  assert.equal(tmrw.dayKey, "2026-10-07");
+
+  // No events left today or tomorrow -> null.
+  assert.equal(Model.findNextEvent({}, now, today), null);
+});
+
+test("Model.formatBarNextEvent and tooltip format, truncate, and strip markup", () => {
+  const today = "2026-10-06";
+  const evtToday = {
+    dayKey: "2026-10-06",
+    startTime: "14:30",
+    endTime: "15:15",
+    title: "Quarterly Architecture Sync\nwith Platform Team",
+  };
+  assert.equal(Model.formatBarNextEvent(evtToday, today, 24, 24), "14:30 Quarterly Architecture…");
+  assert.equal(Model.formatBarNextEvent(evtToday, today, 12, 24), "2:30 PM Quarterly Architecture…");
+
+  const evtTmrw = {
+    dayKey: "2026-10-07",
+    startTime: "09:00",
+    endTime: "09:30",
+    title: "Standup",
+  };
+  assert.equal(Model.formatBarNextEvent(evtTmrw, today, 24, 24), "Tomorrow 09:00 Standup");
+  assert.equal(Model.formatBarNextEvent(evtTmrw, today, 12, 24), "Tomorrow 9:00 AM Standup");
+  assert.equal(Model.formatBarNextEvent(null, today, 24, 24), "");
+
+  // Tooltip includes full range and neutralizes markup-shaped titles.
+  const markupEvt = {
+    dayKey: "2026-10-06",
+    startTime: "11:00",
+    endTime: "11:30",
+    title: '<img src="https://example.invalid/x"> <b>Sync</b>',
+  };
+  const tip = Model.formatBarNextEventTooltip(markupEvt, today, 24);
+  assert.ok(!tip.includes("<") && !tip.includes(">"), tip);
+  assert.equal(Model.formatBarNextEventTooltip(evtTmrw, today, 24), "Tomorrow · 09:00 – 09:30 · Standup");
+  assert.equal(Model.formatBarNextEventTooltip(null, today, 24), "");
+});
+
+test("Model.normalizedBarEventPosition defaults to right and accepts left", () => {
+  assert.equal(Model.normalizedBarEventPosition("left"), "left");
+  assert.equal(Model.normalizedBarEventPosition("LEFT"), "left");
+  assert.equal(Model.normalizedBarEventPosition("right"), "right");
+  assert.equal(Model.normalizedBarEventPosition(""), "right");
+  assert.equal(Model.normalizedBarEventPosition(null), "right");
+  assert.equal(Model.normalizedBarEventPosition("top"), "right");
+});

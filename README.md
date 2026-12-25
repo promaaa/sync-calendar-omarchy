@@ -7,8 +7,8 @@ omarchy plugin add https://github.com/promaaa/sync-calendar-omarchy.git --enable
 ```
 
 [![Omarchy Plugins](https://img.shields.io/badge/Omarchy%20Plugins-listed-2ea44f?style=flat-square)](https://plugins.omarchy.org/plugin.html?id=promaa.clock)
-![GitHub stars](https://img.shields.io/github/stars/promaaa/sync-calendar-omarchy?style=flat-square)
-![License](https://img.shields.io/github/license/promaaa/sync-calendar-omarchy?style=flat-square)
+[![GitHub stars](https://img.shields.io/github/stars/promaaa/sync-calendar-omarchy?style=flat-square)](https://github.com/promaaa/sync-calendar-omarchy/stargazers)
+[![License: MIT](https://img.shields.io/github/license/promaaa/sync-calendar-omarchy?style=flat-square)](LICENSE)
 
 Follows your Omarchy theme (the shots below are three different ones). Works with the stock Omarchy Quattro bar and with Shibumi Shell. Python 3 standard library only, no pip packages, no system service, no sudo.
 
@@ -21,25 +21,13 @@ Follows your Omarchy theme (the shots below are three different ones). Works wit
 | ![Creating an event and picking which calendar it lands in](add-event.webp) | Add an event, straight into iCloud, Google, JMAP or the local calendar |
 | ![Plugin settings](settings.webp) | Preferences: clock format, sync interval, reminders, meeting join, first day of week |
 
-## Features
+## Highlights
 
-- **Two-Way Event Sync & Creation**: Add (`󰐕` or `n` hotkey), edit (`󰏫`) and delete (`󰆴`) events directly from your desktop into writable calendars (**Google Calendar API**, **JMAP / Fastmail / Stalwart**, **CalDAV / Apple iCloud / Nextcloud**, and **Local Offline Calendars**). Times accept `14:30`, `1430` or `2:30pm`. Editing covers single-day events; on Google it also covers one occurrence of a recurring event, while CalDAV and JMAP series and multi-day events stay delete-only for now. CalDAV edits keep alarms and attendees, and refuse to overwrite a change made meanwhile on another device.
-- **Universal iCalendar & JMAP Support**: Compatible with any calendar service providing an `.ics` / `webcal://` link (Google, Apple iCloud, Proton, Outlook / Office 365, Nextcloud, generic iCal) or modern **JMAP** API (Fastmail, Stalwart, Cyrus IMAP, Apache James).
-- **Offline Local Calendar**: Create and manage local events stored in `~/.local/state/omarchy/local-events.json` without needing any external cloud account.
-- **One-Click "Join Meeting"**: Automatically detects Google Meet, Zoom, Microsoft Teams, Webex, and Jitsi links in event details and displays an instant join button.
-- **Staged & Configurable Notifications**: Native alerts prior to upcoming meetings with smart staged reminders (10m, 5m, 1m before) or single intervals (5m, 10m, 15m, 30m). A reminder says only when an event starts, never its title, place or calendar: the shell's notification service exposes notification text to other local accounts, so the details stay in the panel.
-- **Copy Agenda as Markdown**: 1-click clipboard export (`󰆏` button or `y` hotkey) to format your daily schedule into clean Markdown tasks for standups, Slack, or Obsidian.
-- **Quick-Toggle Calendar Filter Chips**: Fast single-click filter pills in the agenda header to isolate or show specific calendars on the fly.
-- **Configurable Auto-Sync & Instant Refresh**: Customizable background sync intervals (5m, 15m, 30m, 60m, or manual) plus an instant sync button with real-time status.
-- **Seamless Theming**: Dynamically inherits the active Omarchy or Shibumi bar colors, fonts, and styling.
-- **Multi-Calendar Sync**: Connect multiple calendar accounts and feeds with customizable per-calendar colors and easy enable/disable toggles.
-- **Interactive Month Grid**: Click any date to view scheduled events for that day.
-- **Next 7 Days**: The `7 days` pill (or `u`) lists the coming week, with a title per day. Click an event to read its description.
-- **Quick Add**: Type a sentence in the title field, such as `Lunch tomorrow 1pm-2pm`, `Standup friday 9:30-9:45` or `Dentiste demain 14h`, then press Enter. The plugin fills the date and times and keeps `Lunch` as the title. You still review and save the event.
-- **12/24-Hour Time Preference**: Switch the clock, agenda and copied agenda times between 12-hour and 24-hour display.
-- **Visual Event Indicators**: Days with events show subtle colored dots corresponding to the calendar source.
-- **Fast & Non-Blocking**: One background helper process (`fetch-events.py --serve`, about 35 MB) runs every sync and edit in turn, so edits never race. The shell starts it and stops it; it restarts by itself after a crash. Each sync downloads only what changed.
-- **Recurring & Multi-Day Events**: Full support for daily, weekly, monthly, and yearly recurring events (`RRULE` / `EXDATE`) and multi-day spans.
+- **Four writable backends plus any `.ics` / `webcal` feed.** Add (`n`), edit, and delete events directly from the bar in **Google Calendar**, **JMAP** (Fastmail, Stalwart, Cyrus IMAP), **CalDAV** (Apple iCloud, Nextcloud, Radicale), or an offline local calendar (`~/.local/state/omarchy/local-events.json`), alongside read-only feeds (Proton, Outlook) and full `RRULE` / `EXDATE` / multi-day spans. Times accept `14:30`, `1430`, or `2:30pm`; CalDAV edits keep alarms and attendees and refuse to overwrite concurrent changes on another device. (Editing covers single-day events and single Google recurring instances; CalDAV/JMAP series and multi-day events are delete-only for now.)
+- **One ~35 MB stdlib-only helper.** A single background process (`fetch-events.py --serve`) serializes every sync and edit, downloads only what changed, and restarts automatically after a crash. No pip packages, no system service, no sudo.
+- **Quick Add, 7-day agenda, and Markdown export.** Type a sentence like `Lunch tomorrow 1pm-2pm` or `Dentiste demain 14h` in the title field and press Enter to pre-fill date and time. Switch between the month grid, per-calendar filter chips, and the next 7 days (`u`), choose 12/24-hour display, or copy the day's schedule as Markdown tasks (`y`).
+- **Privacy-preserving reminders and one-click meeting join.** Staged desktop alerts (10m, 5m, 1m before) or single intervals (5m to 30m) announce only when an event starts, never its title, place, or calendar, because the shell's notification service exposes notification text to other local accounts. Google Meet, Zoom, Teams, Webex, and Jitsi links get a direct join button.
+- **Native Omarchy and Shibumi theming with Vim navigation.** Inherits active bar colors and fonts automatically, shows per-calendar dots on the month grid, and drives the whole panel from the keyboard.
 
 ### Keyboard Shortcuts & Vim Navigation
 

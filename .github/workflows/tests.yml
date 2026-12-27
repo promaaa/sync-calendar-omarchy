@@ -8,11 +8,16 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
         # 3.9 is the oldest Python with zoneinfo, which the backend needs.
-        python-version: ["3.9", "3.x"]
+        # setup-python has no 3.9 build for newer runners, so pin its image.
+        include:
+          - python-version: "3.9"
+            os: ubuntu-24.04
+          - python-version: "3.x"
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

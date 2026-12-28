@@ -340,7 +340,7 @@ def sync_cache_drop(path):
 
 
 def _secret_tool(args, value=None):
-    """Run secret-tool; returns stdout, or None when it fails or is missing."""
+    """Run secret-tool; returns its output, or None when it fails or is missing."""
     if not shutil.which("secret-tool"):
         return None
     try:
@@ -348,7 +348,10 @@ def _secret_tool(args, value=None):
                               text=True, timeout=10, check=False)
     except (OSError, subprocess.SubprocessError):
         return None
-    return proc.stdout if proc.returncode == 0 else None
+    if proc.returncode != 0:
+        return None
+    # `search` prints the attribute.* lines on stderr; elsewhere only stdout is data.
+    return proc.stdout + proc.stderr if args[0] == "search" else proc.stdout
 
 
 def stash_secrets(entry, fields, secret_id=None):

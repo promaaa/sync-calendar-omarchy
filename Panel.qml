@@ -1951,14 +1951,15 @@ Panel {
                       font.pixelSize: Style.font.caption
                       font.bold: true
                     }
-                    Row {
+                    Flow {
+                      width: parent.width
                       spacing: Style.space(6)
                       Repeater {
                         model: root.writableCalendars
                         Rectangle {
                           required property var modelData
                           readonly property bool isSelected: root.eventCalendar === modelData.name
-                          width: calPillRow.implicitWidth + Style.space(14)
+                          width: Math.min(calPillRow.implicitWidth + Style.space(14), parent.width)
                           height: Style.space(22)
                           radius: Style.cornerRadius > 0 ? height / 2 : 0
                           color: isSelected ? Qt.rgba(modelData.color.r, modelData.color.g, modelData.color.b, 0.25) : "transparent"
@@ -1979,6 +1980,9 @@ Panel {
                             Text {
                               textFormat: Text.PlainText
                               text: modelData.name
+                              // A very long name must not leave its pill.
+                              width: Math.min(implicitWidth, eventForm.width - Style.space(60))
+                              elide: Text.ElideRight
                               color: isSelected ? root.contentForeground : Qt.darker(root.contentForeground, 1.4)
                               font.family: root.contentFontFamily
                               font.pixelSize: Style.font.caption

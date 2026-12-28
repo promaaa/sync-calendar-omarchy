@@ -664,6 +664,43 @@ function upcomingEvents(eventsByDate, fromKey, days, keep) {
   return out
 }
 
+// Rows of the grouped agenda: per day, then per calendar in `order` (names;
+// unknown ones last). The first row of a group gets `groupHeading`. A
+// collapsed group keeps only that row, `folded`, to carry its heading.
+function groupByCalendar(events, order, collapsed) {
+  var days = []
+  for (var i = 0; i < events.length; i++) {
+    if (i === 0 || events[i].dayHeading) days.push([])
+    days[days.length - 1].push(events[i])
+  }
+  var rank = function(name) { var r = order.indexOf(name); return r < 0 ? order.length : r }
+  var out = []
+  for (var d = 0; d < days.length; d++) {
+    var names = []
+    var groups = []
+    for (var j = 0; j < days[d].length; j++) {
+      var name = days[d][j].calendar || ""
+      var at = names.indexOf(name)
+      if (at < 0) { at = names.push(name) - 1; groups.push([]) }
+      groups[at].push(days[d][j])
+    }
+    groups.sort(function(a, b) { return rank(a[0].calendar || "") - rank(b[0].calendar || "") })
+    for (var g = 0; g < groups.length; g++) {
+      var first = groups[g][0]
+      var folded = collapsed.indexOf(first.calendar || "") >= 0
+      var rows = folded ? [first] : groups[g]
+      for (var k = 0; k < rows.length; k++) {
+        var row = Object.assign({}, rows[k], { folded: folded })
+        delete row.dayHeading
+        if (g === 0 && k === 0) row.dayHeading = days[d][0].dayHeading
+        if (k === 0) row.groupHeading = { name: first.calendar || "", color: first.color || "", count: groups[g].length }
+        out.push(row)
+      }
+    }
+  }
+  return out
+}
+
 // Quick add: "Lunch tomorrow 1pm", "Standup mon 9:30-9:45", "Dentiste
 // demain 14h", "Call friday at 3pm for 30m", "Review 2026-10-12".
 // Returns { title, date, start, end }: date "YYYY-MM-DD" or "", times
@@ -780,6 +817,7 @@ function calculateEndTime(startTimeStr, durationMinutes) {
 if (typeof module !== "undefined") {
   module.exports = {
     dateKey: dateKey,
+    groupByCalendar: groupByCalendar,
     keyForDate: keyForDate,
     normalizedWeekStart: normalizedWeekStart,
     weekStartSettingName: weekStartSettingName,

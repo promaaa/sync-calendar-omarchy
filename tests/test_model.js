@@ -229,3 +229,19 @@ test("Model.parseQuickAdd understands dates and times in English and French", ()
   assert.deepEqual(q("Lunch with Sam 2-3 people"), { title: "Lunch with Sam 2-3 people", date: "", start: "", end: "" });
   assert.deepEqual(q("Read chapter 9"), { title: "Read chapter 9", date: "", start: "", end: "" });
 });
+
+test("Model.groupByCalendar orders groups per day and folds collapsed ones", () => {
+  const byDate = {
+    "2026-10-06": [{ id: "leave1", calendar: "Team" }, { id: "standup", calendar: "Work" }, { id: "leave2", calendar: "Team" }],
+    "2026-10-07": [{ id: "leave3", calendar: "Team" }],
+  };
+  const rows = Model.groupByCalendar(Model.upcomingEvents(byDate, "2026-10-06", 7), ["Work", "Team"], ["Team"]);
+  assert.deepEqual(rows.map((r) => [r.id, r.folded, r.dayHeading || "", r.groupHeading && r.groupHeading.count]), [
+    ["standup", false, "2026-10-06", 1],
+    ["leave1", true, "", 2],
+    ["leave3", true, "2026-10-07", 1],
+  ]);
+  // The "day" view has no day headings; unknown calendars come last.
+  const day = Model.groupByCalendar([{ id: "x", calendar: "Other" }, { id: "y", calendar: "Work" }], ["Work"], []);
+  assert.deepEqual(day.map((r) => [r.id, r.dayHeading]), [["y", undefined], ["x", undefined]]);
+});

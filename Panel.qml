@@ -79,6 +79,12 @@ Panel {
     var list = root.selectedEvents || []
     return keep ? list.filter(keep) : list
   }
+  // "Group by calendar" and the collapsed groups live in shell.json.
+  readonly property bool agendaGrouped: root.setting("agendaGrouping", "none") === "calendar"
+  readonly property var collapsedCalendars: [].concat(root.setting("agendaCollapsed", []))
+  readonly property var agendaRows: root.agendaGrouped
+    ? Model.groupByCalendar(root.displayedEvents, root.activeCalendars.map(function(c) { return c.name }), root.collapsedCalendars)
+    : root.displayedEvents
   property bool agendaCopied: false
 
   // ---- Event Creation & Management State
@@ -319,6 +325,16 @@ Panel {
 
   function calendarList() {
     return JSON.parse(JSON.stringify(root.pendingCalendars || root.configuredCalendars))
+  }
+
+  function toggleAgendaGrouping() {
+    persistSettings({ agendaGrouping: root.agendaGrouped ? "none" : "calendar" })
+  }
+
+  function toggleCalendarCollapsed(name) {
+    var list = root.collapsedCalendars.filter(function(n) { return n !== name })
+    if (list.length === root.collapsedCalendars.length) list.push(name)
+    persistSettings({ agendaCollapsed: list })
   }
 
   function toggleAgendaMode() {
@@ -881,6 +897,7 @@ Panel {
         else if (t === "w" || t === "W") root.toggleWeekStart()
         else if (t === "y" || t === "Y") root.copyAgendaMarkdown()
         else if (t === "u" || t === "U") root.toggleAgendaMode()
+        else if (t === "g" || t === "G") root.toggleAgendaGrouping()
         else if (t === "n" || t === "N") root.openAddEvent(root.selectedDateKey)
         else if (t === "r" || t === "R") root.syncCalendars(true)
         else if (t === "?") root.toggleShortcutsHelp()
@@ -1532,6 +1549,15 @@ Panel {
                 }
 
                 PanelActionButton {
+                  anchors.verticalCenter: parent.verticalCenter
+                  iconText: "󰙅"
+                  tooltipText: root.agendaGrouped ? "Show one list by time (g)" : "Group by calendar (g)"
+                  foreground: root.agendaGrouped ? Color.accent : root.contentForeground
+                  fontFamily: root.contentFontFamily
+                  onClicked: root.toggleAgendaGrouping()
+                }
+
+                PanelActionButton {
                   id: addEventBtn
                   anchors.verticalCenter: parent.verticalCenter
                   iconText: "󰐕"
@@ -1817,6 +1843,7 @@ Panel {
                         { key: "n · Enter", desc: "New event on date" },
                         { key: "y", desc: "Copy agenda (Markdown)" },
                         { key: "u", desc: "Day / next 7 days" },
+                        { key: "g", desc: "Group by calendar" },
                         { key: "r", desc: "Sync / refresh calendars" },
                         { key: "w", desc: "Toggle Mon / Sun start" },
                         { key: "?", desc: "Toggle this help" },
@@ -2322,7 +2349,7 @@ Panel {
               visible: root.displayedEvents.length > 0
 
               Repeater {
-                model: root.displayedEvents.slice(0, root.maxAgendaRows)
+                model: root.agendaRows.slice(0, root.maxAgendaRows)
 
                 Column {
                   required property var modelData
@@ -2342,8 +2369,30 @@ Panel {
                     font.letterSpacing: 1
                   }
 
+                  // Calendar title in the grouped list; a click folds it.
+                  Text {
+                    visible: Boolean(modelData.groupHeading)
+                    width: parent.width
+                    topPadding: Style.space(2)
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    text: visible ? (modelData.folded ? "▸ " : "▾ ") + modelData.groupHeading.name
+                      + " (" + modelData.groupHeading.count + ")" : ""
+                    color: (visible && modelData.groupHeading.color) || root.contentForeground
+                    font.family: root.contentFontFamily
+                    font.pixelSize: Style.font.caption
+                    font.bold: true
+
+                    MouseArea {
+                      anchors.fill: parent
+                      cursorShape: Qt.PointingHandCursor
+                      onClicked: root.toggleCalendarCollapsed(modelData.groupHeading.name)
+                    }
+                  }
+
                 Rectangle {
                   id: eventCard
+                  visible: !modelData.folded
                   readonly property string eventKey: modelData.calendar + "/" + modelData.id + "/" + (modelData.dayKey || root.selectedDateKey)
                   readonly property bool expanded: root.expandedEventKey === eventKey
                   width: parent.width
@@ -2565,9 +2614,9 @@ Panel {
               }
 
               Text {
-                visible: root.displayedEvents.length > root.maxAgendaRows
+                visible: root.agendaRows.length > root.maxAgendaRows
                 textFormat: Text.PlainText
-                text: "and " + (root.displayedEvents.length - root.maxAgendaRows) + " more"
+                text: "and " + (root.agendaRows.length - root.maxAgendaRows) + " more"
                 color: Qt.darker(root.contentForeground, 1.5)
                 font.family: root.contentFontFamily
                 font.pixelSize: Style.font.caption

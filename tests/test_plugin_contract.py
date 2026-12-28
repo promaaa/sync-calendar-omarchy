@@ -88,8 +88,8 @@ class ShippedSourceContractTests(unittest.TestCase):
     def test_the_agenda_draws_a_bounded_number_of_rows(self):
         # One delegate per event, and a feed decides how many a day holds.
         qml = (ROOT / "Panel.qml").read_text(encoding="utf-8")
-        self.assertNotIn("model: root.displayedEvents\n", qml)
-        self.assertIn("model: root.displayedEvents.slice(0, root.maxAgendaRows)", qml)
+        self.assertNotIn("model: root.agendaRows\n", qml)
+        self.assertIn("model: root.agendaRows.slice(0, root.maxAgendaRows)", qml)
 
     def test_paste_stops_at_its_byte_cap_and_deadline(self):
         # Run the field's own paste command against a fake wl-paste: one that

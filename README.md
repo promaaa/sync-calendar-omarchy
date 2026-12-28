@@ -44,6 +44,7 @@ Follows your Omarchy theme (the shots below are three different ones). Works wit
 | `n` / `N` or `Enter` | **New Event**: Open event creation modal for the selected date |
 | `y` / `Y` | **Copy Agenda**: Export day's events to clipboard as Markdown tasks |
 | `u` / `U` | **Agenda View**: Switch between the selected day and the next 7 days |
+| `g` / `G` | **Group by Calendar**: Group the agenda by calendar; click a calendar title to collapse or expand it |
 | `r` / `R` | **Refresh & Sync**: Instant background calendar synchronization |
 | `w` / `W` | **Week Start**: Toggle Monday / Sunday week start |
 | `?` | **Shortcuts Help**: Toggle keyboard shortcuts cheatsheet modal |

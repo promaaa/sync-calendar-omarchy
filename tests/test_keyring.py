@@ -71,6 +71,13 @@ class KeyringTests(unittest.TestCase):
         fetch_events.save_calendars([])
         self.assertEqual(keyring.items, {})
 
+    def test_search_reads_stderr_where_the_attributes_are(self):
+        done = mock.Mock(returncode=0, stdout="out\n", stderr="err\n")
+        with mock.patch.object(fetch_events.shutil, "which", return_value="secret-tool"), \
+                mock.patch.object(fetch_events.subprocess, "run", return_value=done):
+            self.assertEqual(fetch_events._secret_tool(["search"]), "out\nerr\n")
+            self.assertEqual(fetch_events._secret_tool(["lookup"]), "out\n")
+
     def test_without_a_keyring_the_secret_stays_in_the_file(self):
         self.use(FakeKeyring(working=False))
         fetch_events.save_calendars([{"name": "A", "password": "p", "username": "u"}])
